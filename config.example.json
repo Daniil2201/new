@@ -1,11 +1,11 @@
 {
   "telegram_token": "ВСТАВЬТЕ_ТОКЕН_БОТА",
-  "owner_id": "ВСТАВЬТЕ_ВАШ_TELEGRAM_ID",
+  "owner_id": "ВСТАВЬТЕ_ЧИСЛОВОЙ_ID_ЛИЧНОГО_ЧАТА",
   "tgstat_token": "ВСТАВЬТЕ_ТОКЕН_TGSTAT_SEARCH_API",
-  "openai_api_key": "ВСТАВЬТЕ_КЛЮЧ_OPENAI_API",
-  "openai_model": "gpt-4o-mini",
-  "openai_base_url": "https://api.openai.com/v1",
+  "apinex_api_key": "ВСТАВЬТЕ_КЛЮЧ_APINEX",
+  "apinex_model": "free/kimi-k3",
   "interval_minutes": 30,
   "max_age_hours": 48,
-  "queries": ["техспециалист", "технический специалист", "ищу getcourse", "нужен salebot", "ищу тильда", "настройка вебинара", "вакансия tilda"]
+  "max_pages": 4,
+  "queries": ["техспециалист", "технический специалист", "ищу getcourse", "нужен salebot", "ищу тильда", "настройка вебинара", "вакансия tilda", "вайбкодинг", "ищу bizon365"]
 }
