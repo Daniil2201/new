@@ -45,5 +45,7 @@ class PortfolioTest(unittest.TestCase):
  def test_escaped_title_and_length(self):
   self.assertEqual(portfolio.caption_html('<title>\ntext &'),'<b>&lt;title&gt;</b>\ntext &amp;')
   with self.assertRaises(ValueError): portfolio.caption_html('a'*1025)
+  self.assertIn('🎯', portfolio.caption_html('🎯 Заголовок\nТекст'))
+  with self.assertRaises(ValueError): portfolio.caption_html('🎯'*513)
 
 if __name__=='__main__': unittest.main()
