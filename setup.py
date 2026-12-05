@@ -2,9 +2,9 @@
 import getpass, json, os, urllib.request, urllib.parse
 from pathlib import Path
 root=Path(__file__).resolve().parent
-path=root/'config.json'
+path=root/'.env'
 if path.exists():
-    raise SystemExit('config.json уже существует. Измените его вручную, чтобы не потерять настройки.')
+    raise SystemExit('.env уже существует. Измените его вручную, чтобы не потерять настройки.')
 config=json.loads((root/'config.example.json').read_text(encoding='utf-8'))
 print('Введите ключи: они не отображаются на экране и сохраняются только на этом компьютере.')
 for key,label in [('telegram_token','Токен Telegram-бота'),('tgstat_token','Токен TGStat Search API'),('apinex_api_key','Ключ APInex')]:
@@ -27,5 +27,8 @@ if str(config['owner_id']).startswith('ВСТАВЬТЕ'):
     config['owner_id']=input('Введите числовой ID вашего личного чата: ').strip()
 if not config['owner_id'].isdigit(): raise SystemExit('ID должен состоять из цифр. Настройка отменена.')
 fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-with os.fdopen(fd,'w',encoding='utf-8') as f: json.dump(config,f,ensure_ascii=False,indent=2); f.write('\n')
+with os.fdopen(fd,'w',encoding='utf-8') as f:
+    for key in ('telegram_token','owner_id','tgstat_token','apinex_api_key'):
+        f.write(key.upper()+'='+str(config[key])+'\n')
+    f.write('VOICE_ENABLED=false\n')
 print('Готово. Запустите python3 bot.py')

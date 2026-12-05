@@ -2,3 +2,6 @@ config.json
 jobs.sqlite3*
 __pycache__/
 *.pyc
+.env
+.env.*
+!.env.example
