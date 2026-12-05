@@ -26,6 +26,8 @@ if not str(cfg['owner_id']).isdigit():
     sys.exit('owner_id должен быть числовым ID вашего личного чата.')
 DB = sqlite3.connect(ROOT / 'jobs.sqlite3')
 DB.execute('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, text TEXT, link TEXT, sent INTEGER DEFAULT 0)')
+if 'retry_after' not in {row[1] for row in DB.execute('PRAGMA table_info(jobs)')}:
+    DB.execute('ALTER TABLE jobs ADD COLUMN retry_after INTEGER NOT NULL DEFAULT 0')
 DB.execute('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT)')
 DB.commit()
 portfolio.init(DB)
@@ -55,11 +57,17 @@ def ai(job):
     payload = {'model': cfg.get('apinex_model','free/deepseek-v4-flash-0731'), 'messages':[{'role':'user','content':prompt}], 'max_tokens': 1800, 'temperature':0.2}
     endpoint = 'https://api.apinex.bond/v1'.rstrip('/') + '/chat/completions'
     result = request(endpoint, json.dumps(payload,ensure_ascii=False).encode(), {'Authorization':'Bearer '+cfg['apinex_api_key'], 'Content-Type':'application/json'})
-    content = result['choices'][0]['message']['content'].strip()
+    try:
+        content = result['choices'][0]['message']['content']
+    except (TypeError, KeyError, IndexError) as exc:
+        raise ValueError('Нет ответа модели по вакансии') from exc
+    if not isinstance(content, str):
+        raise ValueError('Ответ модели по вакансии должен быть текстом')
+    content = content.strip()
     if content.startswith('```'):
         content = re.sub(r'^```(?:json)?\s*|\s*```$', '', content, flags=re.I)
     parsed = json.loads(content)
-    if not isinstance(parsed.get('relevant'), bool): raise ValueError('Некорректный ответ модели')
+    if not isinstance(parsed, dict) or not isinstance(parsed.get('relevant'), bool): raise ValueError('Некорректный ответ модели')
     return parsed
 
 def analyze(job_id, chat):
@@ -236,13 +244,19 @@ def scan():
                 if not ident or not text: continue
                 if link.startswith('t.me/'): link='https://'+link
                 DB.execute('INSERT OR IGNORE INTO jobs(id,text,link) VALUES (?,?,?)',(ident,text,link)); DB.commit()
-            for ident,text,link in DB.execute('SELECT id,text,link FROM jobs WHERE sent=0 LIMIT 5').fetchall():
+            pending = DB.execute(
+                'SELECT id,text,link FROM jobs WHERE sent=0 AND retry_after<=? '
+                'ORDER BY retry_after, rowid LIMIT 5', (int(time.time()),)
+            ).fetchall()
+            for ident,text,link in pending:
                 # AI filters employers from advertising and unrelated mentions before delivery.
                 try:
                     result=ai(text)
-                except (ValueError, KeyError, TypeError) as e:
-                    print('Не удалось разобрать ответ модели; заявка останется в очереди.', flush=True)
-                    raise
+                except ValueError:
+                    DB.execute('UPDATE jobs SET retry_after=? WHERE id=?', (int(time.time()) + 900, ident))
+                    DB.commit()
+                    print(f'Вакансия {ident}: некорректный ответ ИИ. Повтор при поиске через 15 минут или позже.', flush=True)
+                    continue
                 if result.get('relevant'):
                     notify_job(ident, result.get('summary', ''), text, link)
                 DB.execute('UPDATE jobs SET sent=1 WHERE id=?',(ident,)); DB.commit()
