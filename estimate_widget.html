@@ -1,0 +1,62 @@
+<style>
+body { font-family: system-ui,sans-serif; }
+nav,.quantity,.row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+nav span,small { color:var(--tg-theme-hint-color); }
+h3 { margin:4px 0 12px; }
+header { margin:10px 0; }
+.step { min-width:36px; }
+.row { padding:5px 0; }
+.row strong { white-space:nowrap; }
+.quantity { margin:10px 0 4px; }
+@media (max-width:260px) {
+  .quantity { flex-wrap:wrap; }
+  .quantity span { width:100%; }
+  .row { flex-wrap:wrap; gap:3px; }
+}
+#copy { width:100%; margin-top:10px; }
+</style>
+<nav><button class="step" id="prev" aria-label="Предыдущая услуга">‹</button>
+<span id="position"></span><button class="step" id="next" aria-label="Следующая услуга">›</button></nav>
+<header><small id="category"></small><h3 id="service"></h3></header>
+<div class="quantity"><span>Количество</span><button class="step" id="minus" aria-label="Уменьшить">−</button>
+<b id="count"></b><button class="step" id="plus" aria-label="Увеличить">+</button></div>
+<div class="row"><span>Начальный</span><strong id="basic"></strong></div>
+<div class="row"><span>Средний</span><strong id="medium"></strong></div>
+<div class="row"><span>Профи</span><strong id="pro"></strong></div>
+<button id="copy">Скопировать цену «от»</button>
+<script>
+const rates = __RATES__;
+const el = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+let index = 0, quantity = 1;
+function render() {
+  const row = rates[index];
+  el('position').textContent = 'Услуга ' + (index + 1) + ' из ' + rates.length;
+  el('service').textContent = row.service;
+  el('category').textContent = row.category;
+  el('count').textContent = String(quantity);
+  ['basic','medium','pro'].forEach((id, i) => {
+    el(id).textContent = money(row.amounts[i] * quantity);
+  });
+  el('prev').disabled = index === 0;
+  el('next').disabled = index === rates.length - 1;
+  el('minus').disabled = quantity === 1;
+  el('plus').disabled = quantity === 99;
+  el('copy').disabled = typeof globalThis.TelegramWidget?.copyText !== 'function' || quote().length > 256;
+}
+function quote() {
+  const row = rates[index];
+  return row.service + (quantity > 1 ? ' × ' + quantity : '') + ' — от ' + money(quantity * row.amounts[0]);
+}
+function step(n) {
+  index += n;
+  quantity = 1;
+  render();
+}
+el('prev').addEventListener('click', () => step(-1));
+el('next').addEventListener('click', () => step(1));
+el('plus').addEventListener('click', () => { quantity++; render(); });
+el('minus').addEventListener('click', () => { quantity--; render(); });
+el('copy').addEventListener('click', () => TelegramWidget.copyText(quote()));
+render();
+</script>

@@ -1,5 +1,6 @@
 import json, os, time, sqlite3, urllib.request, urllib.parse, urllib.error, sys, re
 import portfolio
+import estimate_widget
 import knowledge
 from pathlib import Path
 
@@ -69,6 +70,47 @@ def analyze(job_id, chat):
     result = ai(row[0])
     send(('Подходит' if result.get('relevant') else 'Возможно, не подходит') + '\n\nЗадача: ' + str(result.get('summary','')) + '\n\nОценка: ' + str(result.get('estimate','')) + '\n\nУточнить: ' + str(result.get('questions','')) + '\n\nОтклик:\n' + str(result.get('response','')) + '\n\nПредложение:\n' + str(result.get('offer','')) + '\n\nИсточник: ' + row[1],chat)
 
+def price_card(chat, reference, *, text_only=False):
+    if not reference:
+        send('Укажите услугу, например /price вебинар или /price домен Tilda.', chat)
+        return
+    query = reference
+    if reference.isdecimal():
+        row = DB.execute('SELECT text FROM jobs WHERE id=?', (reference,)).fetchone()
+        if not row:
+            send('Вакансия не найдена. Можно искать по названию услуги.', chat)
+            return
+        query = row[0]
+    rates = estimate_widget.find_rates(ROOT / 'prices.txt', query)
+    estimate_widget.deliver(chat, rates, reference, telegram, send, text_only=text_only)
+
+
+def job_action(call):
+    chat = call.get('message', {}).get('chat', {})
+    if (chat.get('type') != 'private' or str(chat.get('id')) != str(cfg['owner_id'])
+            or str(call['from']['id']) != str(cfg['owner_id'])):
+        return
+    match = re.fullmatch(r'job:(price|analyze):([0-9]{1,24})', call.get('data', ''))
+    if not match:
+        return
+    telegram('answerCallbackQuery', {'callback_query_id': call['id']})
+    action, ident = match.groups()
+    if action == 'price':
+        price_card(chat['id'], ident)
+    else:
+        analyze(ident, chat['id'])
+
+
+def notify_job(ident, summary, text, link):
+    buttons = [[{'text': 'Подготовить отклик', 'callback_data': 'job:analyze:'+ident},
+                {'text': 'Оценить по прайсу', 'callback_data': 'job:price:'+ident}]]
+    telegram('sendMessage', {
+        'chat_id': cfg['owner_id'], 'disable_web_page_preview': 'true',
+        'text': '🔎 Возможная заявка\n\n'+str(summary)[:450]+'\n\n'+text[:2200]+'\n\n'+link,
+        'reply_markup': json.dumps({'inline_keyboard': buttons}, ensure_ascii=False),
+    })
+
+
 def chat_assistant(text):
     system = ('Ты постоянный помощник технического специалиста по Tilda, Salebot, GetCourse, Bizon365 и вебинарам. '
       'Отвечай ясно и конкретно. Опирайся на найденные источники, не выдумывай кейсы, опыт, цены и результаты. '
@@ -121,16 +163,24 @@ def get_updates():
     updates=telegram('getUpdates',{'offset':int(row[0]) if row else 0,'timeout':1,'allowed_updates':'["message","callback_query"]'})
     for update in updates:
         if update.get('callback_query'):
-            try: portfolio.callback(sys.modules[__name__],update['callback_query'])
+            try:
+                call = update['callback_query']
+                if call.get('data', '').startswith('job:'):
+                    job_action(call)
+                else:
+                    portfolio.callback(sys.modules[__name__], call)
             except Exception as e:
-                print('Ошибка портфолио:',type(e).__name__,flush=True)
-                send('Не удалось обработать черновик. Проверьте настройки и попробуйте ещё раз.')
+                print('Ошибка кнопки:',type(e).__name__,flush=True)
+                send('Не удалось выполнить действие. Попробуйте ещё раз.')
             DB.execute("INSERT OR REPLACE INTO state VALUES ('offset',?)",(str(update['update_id']+1),)); DB.commit()
             continue
         msg=update.get('message',{}); chat=msg.get('chat',{}).get('id'); text=msg.get('text','').strip()
         if str(chat)==str(cfg['owner_id']):
             try:
-                if text and portfolio.edit_pending(sys.modules[__name__],text):
+                command, *args = text.split(maxsplit=1) or ['']
+                if command in ('/price', '/price_text'):
+                    price_card(chat, args[0] if args else '', text_only=command == '/price_text')
+                elif text and portfolio.edit_pending(sys.modules[__name__],text):
                     pass
                 elif msg.get('voice'):
                     if str(cfg.get('voice_enabled','false')).lower() not in ('1','true','yes'):
@@ -160,7 +210,7 @@ def get_updates():
                 elif text=='/clear':
                     DB.execute('DELETE FROM conversation'); DB.commit(); send('Контекст диалога очищен. Кейсы сохранены.',chat)
                 elif text.startswith('/analyze '): analyze(text.split(maxsplit=1)[1],chat)
-                elif text in ('/start','/help'): send('Бот ищет публикации через TGStat. Пришлите текст или голосовое с задачей. Для черновика кейса отправьте /portfolio и описание либо картинку/GIF с подписью. Для оценки вакансии используйте /analyze ID. Кейсы: /case описание | ссылка, /cases, /forgetcase ID. Очистить диалог: /clear. Сообщения заказчикам отправляете вы.',chat)
+                elif text in ('/start','/help'): send('Бот ищет публикации через TGStat. Пришлите текст или голосовое с задачей. Для черновика кейса отправьте /portfolio и описание либо картинку/GIF с подписью. Разбор вакансии — /analyze ID. Калькулятор прайса — /price домен Tilda. Кейсы: /case описание | ссылка, /cases, /forgetcase ID. Очистить диалог: /clear. Сообщения заказчикам отправляете вы.',chat)
                 elif text and not text.startswith('/'): send(chat_assistant(text),chat)
             except Exception as e:
                 print('Ошибка обработки:',type(e).__name__,flush=True)
@@ -194,7 +244,7 @@ def scan():
                     print('Не удалось разобрать ответ модели; заявка останется в очереди.', flush=True)
                     raise
                 if result.get('relevant'):
-                    send('🔎 Возможная заявка\n\n'+str(result.get('summary',''))+'\n\n'+text[:2200]+'\n\n'+link+'\n\nОценить и подготовить отклик: /analyze '+ident)
+                    notify_job(ident, result.get('summary', ''), text, link)
                 DB.execute('UPDATE jobs SET sent=1 WHERE id=?',(ident,)); DB.commit()
         except Exception as e:
             print('Ошибка поиска/анализа:',type(e).__name__,flush=True)
