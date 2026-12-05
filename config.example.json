@@ -3,7 +3,7 @@
   "owner_id": "ВСТАВЬТЕ_ЧИСЛОВОЙ_ID_ЛИЧНОГО_ЧАТА",
   "tgstat_token": "ВСТАВЬТЕ_ТОКЕН_TGSTAT_SEARCH_API",
   "apinex_api_key": "ВСТАВЬТЕ_КЛЮЧ_APINEX",
-  "apinex_model": "free/kimi-k3",
+  "apinex_model": "free/deepseek-v4-flash-0731",
   "interval_minutes": 30,
   "max_age_hours": 48,
   "max_pages": 4,
