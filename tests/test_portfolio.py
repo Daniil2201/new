@@ -3,7 +3,7 @@ import portfolio
 
 class Bot:
  def __init__(self):
-  self.DB=sqlite3.connect(':memory:'); portfolio.init(self.DB)
+  self.DB=sqlite3.connect(':memory:'); self.DB.execute('CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT)'); portfolio.init(self.DB)
   self.cfg={'owner_id':'123','portfolio_channel':'@portfolio'}; self.calls=[]; self.messages=[]
  def telegram(self, method, params):
   self.calls.append((method,params)); return {'message_id':7}
