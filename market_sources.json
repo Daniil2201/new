@@ -1,0 +1,98 @@
+[
+  {
+    "topics": [
+      "psychology",
+      "bots"
+    ],
+    "site": "FL.ru",
+    "type": "заказ в архиве · 03.02.2026",
+    "description": "Психологу нужен бот для записи на три услуги, анкет и оплаты. Заявленный бюджет 10 000 ₽.",
+    "url": "https://www.fl.ru/projects/5486047/telegram-bot-dlya-psihologa-zapis-anketyi-i-oplata-3-uslugi.html"
+  },
+  {
+    "topics": [
+      "bots"
+    ],
+    "site": "FL.ru",
+    "type": "заказ · 24.02.2026",
+    "description": "Сборка Telegram-воронки в SaleBot по схеме в Miro с подключением оплаты. Заявленный бюджет 15 000 ₽.",
+    "url": "https://www.fl.ru/projects/5490481/trebuetsya-tehspetsialist-dlya-realizatsii-avtovoronki-v-telegram-cherez-salebot.html"
+  },
+  {
+    "topics": [
+      "psychology",
+      "web"
+    ],
+    "site": "FL.ru",
+    "type": "заказ в архиве · 08.05.2026",
+    "description": "Лендинг психолога в Tilda. Восемь экранов, готовый текст, мобильная версия и форма записи. Бюджет до 15 000 ₽.",
+    "url": "https://www.fl.ru/projects/5503964/lending-na-tilda-dlya-psihologa-8-ekranov-gotovyie-tekstyi.html"
+  },
+  {
+    "topics": [
+      "school",
+      "bots"
+    ],
+    "site": "FL.ru",
+    "type": "заказ · 19.05.2026",
+    "description": "Автоматизация онлайн-школы в SaleBot, включая учеников, платежи и доступ. Цена по договорённости.",
+    "url": "https://www.fl.ru/projects/5505635/nastroyka-i-avtomatizatsiya-onlayn-shkolyi-na-platforme-salebotpro-.html"
+  },
+  {
+    "topics": [
+      "school"
+    ],
+    "site": "FL.ru",
+    "type": "вакансия в архиве · 07.09.2026",
+    "description": "Сопровождение клуба в GetCourse. Уроки, доступы, продления и рассылки. Заказчик запрашивает месячную ставку и опыт.",
+    "url": "https://www.fl.ru/projects/5520967/tehnicheskiy-spetsialist-getcourse-onlayn-klub.html"
+  },
+  {
+    "topics": [
+      "school",
+      "bots"
+    ],
+    "site": "Kwork",
+    "type": "заявка покупателя · сменяемая лента",
+    "description": "Продажа онлайн-курса через бота. Предпочтителен BotHelp. Нужно выдавать материалы с интервалами и дать владельцу менять тексты и расписание.",
+    "url": "https://kwork.ru/projects/3277382"
+  },
+  {
+    "topics": [
+      "bots",
+      "school"
+    ],
+    "site": "Freelance.ru",
+    "type": "заказ в архиве · 24.03.2026",
+    "description": "Поддержка через GetCourse, Telegram и сайт с единой базой знаний. В объявлении 20 000 ₽ и 7 дней. MAX указан для тестирования.",
+    "url": "https://freelance.ru/projects/ai-bot-tehpodderzhki-s-edinim-yadrom-1664150.html"
+  },
+  {
+    "topics": [
+      "bots"
+    ],
+    "site": "Kwork",
+    "type": "предложение исполнителя",
+    "description": "Telegram-бот на BotHelp выставлен за 5 000 ₽.",
+    "url": "https://kwork.ru/script-programming/27152869/razrabotka-telegram-bota-na-bothelp"
+  },
+  {
+    "topics": [
+      "bots"
+    ],
+    "site": "Kwork",
+    "type": "предложение исполнителя",
+    "description": "Воронка, квиз или лид-магнит на SaleBot, BotHelp или Sambot выставлены за 3 000 ₽.",
+    "url": "https://kwork.ru/script-programming/48798996/chat-bot-na-salebot-bothelp-sambot-voronka-kviz-lid-magnit"
+  },
+  {
+    "topics": [
+      "migration",
+      "web"
+    ],
+    "site": "Freelance.ru",
+    "type": "предложение исполнителя",
+    "description": "Один сайт WordPress на подготовленный хостинг с резервной копией. Заявлены 5 000 ₽ и три дня при ограниченном объёме.",
+    "url": "https://freelance.ru/offer/perenos-wordpress-na-drugoj-hosting-s-rezervnoj-kopiej-107085.html"
+  }
+]

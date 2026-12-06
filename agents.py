@@ -4,13 +4,15 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+import briefs
+import market
 import estimate_widget
 import knowledge
 
 SKILLS = Path(__file__).with_name('agent_skills')
 GUIDE = """Технапарник · команда
 
-Разведчик отбирает заявки из TGStat.
+Разведчик отбирает заявки из TGStat. Примеры с бирж — /market.\nАналитик ТЗ — /tz с текстом или в подписи к DOCX, PDF, TXT.
 Сметчик — /estimate описание задачи. Калькулятор — /price название услуги.
 Автор откликов — /reply текст заявки или кнопка «Подготовить отклик».
 Редактор портфолио — /portfolio заметка или файл с подписью.
@@ -19,7 +21,7 @@ GUIDE = """Технапарник · команда
 Можно сказать «Оцени подключение домена на Tilda» или «Напиши отклик на заявку…»."""
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=7)
 def instructions(role):
     return (SKILLS / role / 'SKILL.md').read_text(encoding='utf-8').split('---\n', 2)[2].strip()
 
@@ -60,15 +62,29 @@ class Team:
             raise ValueError('Не удалось определить тип публикации.')
         return {'relevant': data['relevant'], 'summary': text_field(data, 'summary')}
 
+    def brief(self, document):
+        document = briefs.checked(document)
+        content = json.dumps({'материал': document, 'подсказки по тематике': market.guidance(document)},
+                             ensure_ascii=False)
+        for attempt in range(2):
+            answer = self.ask('brief', content, 2800)
+            try:
+                return briefs.render(structured(answer), document)
+            except ValueError:
+                if attempt:
+                    raise
+                content += '\nПовтори разбор. Проверь схему и скопируй точные короткие цитаты из материала.'
+
     def estimate(self, job):
-        rates = estimate_widget.find_rates(self.price_path, job)
+        migration = 'migration' in market.matches(job)
+        rates = [] if migration else estimate_widget.find_rates(self.price_path, job)
         services = [{'id': i, 'category': row['category'], 'service': row['service']}
                     for i, row in enumerate(rates, 1)]
         context = json.dumps({'заявка': job[:10000], 'услуги': services}, ensure_ascii=False)
         data = structured(self.ask('estimator', context, 600))
         if 'rate_id' not in data:
             raise ValueError('Сметчик не указал, найдена ли услуга.')
-        index = data['rate_id']
+        index = None if migration else data['rate_id']
         estimate = 'После уточнения объёма.'
         if index is not None:
             if type(index) is not int or not 1 <= index <= len(rates):
@@ -115,4 +131,8 @@ class Team:
         previous = next((m['content'] for m in reversed(recent) if m['role'] == 'user'), '')
         query = previous + ' ' + text if len(text.split()) <= 5 else text
         sources = knowledge.context(self.db, self.price_path, query)
+        if re.search(r'рын(?:ок|к)|рыночн|бирж|kwork|кворк|fl\.ru|freelance\.ru', text, re.I):
+            topics = market.matches(query)
+            evidence = market.examples(query if topics else '')
+            sources += '\n\nПУБЛИЧНАЯ ВЫБОРКА БИРЖ. Указывай вид источника и ссылку.\n' + evidence
         return self.ask('dialog', sources + '\n\nТЕКУЩИЙ ЗАПРОС:\n' + text[:10000], 1200, recent)
