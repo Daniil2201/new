@@ -35,9 +35,9 @@ class JobRetryTest(unittest.TestCase):
             def api(url, data=None, headers=None):
                 if url.startswith('https://api.tgstat.ru/'):
                     return {'status': 'ok', 'response': {'items': []}}
-                ident = json.loads(data)['messages'][0]['content'].rsplit('post ', 1)[1]
+                ident = json.loads(data)['messages'][-1]['content'].rsplit('post ', 1)[1]
                 attempts.append(ident)
-                content = '{"relevant":true}' if recovered or ident == '5' else '[]'
+                content = '{"relevant":true,"summary":"Тестовая вакансия"}' if recovered or ident == '5' else '[]'
                 return {'choices': [{'message': {'content': content}}]}
 
             with patch.object(bot, 'request', api), patch.object(bot, 'notify_job') as notify:
