@@ -1,6 +1,6 @@
 # Контракты данных и очередей
 
-Таблицы — межпроцессная граница между features. Первая версия принимает готовую карточку вакансии от существующего TGStat-поиска/бота, ручного импорта или synthetic fixture. Сервисное ядро не читает Telegram напрямую. Конкретный ORM не фиксируется; миграции и SQL-ограничения являются источником истины.
+Таблицы — межпроцессная граница между features. Первая версия принимает готовую карточку вакансии через ручной ввод, нейтральный импорт или synthetic fixture. Сервисное ядро не читает Telegram напрямую. Конкретный ORM не фиксируется; миграции и SQL-ограничения являются источником истины.
 
 ## Источник кандидата
 
@@ -8,7 +8,7 @@
 
 Не хранить Telegram-каналы как список для обхода в MVP. Реестр описывает только подключённые локальные входы:
 - id;
-- source_type: tgstat_existing, existing_bot, manual, import, synthetic;
+- source_type: manual, import, external_feed, synthetic;
 - display_name;
 - enabled;
 - configuration_ref без секретов;
@@ -32,7 +32,7 @@
 - published_at, received_at: UTC;
 - content_hash: для дедупликации;
 - source_metadata: минимальные несекретные поля происхождения;
-- status: new, queued, ignored, processed, failed;
+- status: new, awaiting_review, queued, ignored, processed, failed;
 - created_at, updated_at, expires_at.
 
 Уникальность: (source_id, external_id), если external_id доступен. Иначе дедупликация по нормализованной ссылке и content_hash. Текст ограничен по длине. Лишние данные автора/подписчиков не собирать. Установить TTL до реального intake.
@@ -41,7 +41,7 @@
 
 ### llm_tasks
 
-Prefilter создаёт задачу только после прохождения AI/data gate. Тип задачи: classify, analyze_scope, draft_reply. Повторный запуск одной и той же версии input/profile не плодит дубликаты.
+Prefilter создаёт задачу только после прохождения AI/data gate. Пока gate не закрыт, intake сохраняет candidate в awaiting_review, и LLM-задача не создаётся. Тип задачи: classify, analyze_scope, draft_reply. Повторный запуск одной и той же версии input/profile не плодит дубликаты.
 
 Поля:
 - id: UUID;
