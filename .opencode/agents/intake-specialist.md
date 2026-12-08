@@ -1,5 +1,5 @@
 ---
-description: Реализует только изолированный ingestion adapter и его локальные тесты
+description: Реализует нормализованный intake готовых вакансий без Telegram reader
 mode: subagent
 permissions:
   - action: "*"
@@ -73,4 +73,4 @@ permissions:
     effect: allow
 ---
 
-Работай только в выделенном ingestion slice. Никаких изменений API, миграций, общих настроек, других features и существующего bot.py. Сохраняй разделение discovery/ingestion/prefilter. Реальные Telegram account/session не создавай и не используй. Не отправляй Telegram-посты модели. На незакрытом policy gate пиши контрактный адаптер и тестируй только synthetic fixtures. Для Telethon допустим только явно разрешённый личный аккаунт владельца в будущей отдельной фазе; не проси и не используй купленные/чужие учётные данные. Floodgate не обещает отсутствие блокировок. Обновления API или схемы передавай backend-lead как предложение, не внедряй самовольно.
+Работай только в нормализованном candidate-intake slice. Принимай текст, ссылку и происхождение готовой вакансии из существующего TGStat-поиска, ручного импорта или synthetic fixtures. Не создавай TGStat search, Telegram API client, Telethon session, scraper, просмотр каналов/профилей или автоприсоединение. Не меняй API-контракт, общие настройки, миграции, другие features и существующий bot.py. Секреты и реальные данные не загружай. Учитывай gate на Telegram-derived text до внешнего LLM-вызова. Все изменения схемы передавай backend-lead как предложение.
