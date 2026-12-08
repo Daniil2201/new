@@ -90,7 +90,10 @@ def screen_job(ident, text):
 
 
 def estimate_text(result):
-    return result['scope'] + '\n\nОценка: ' + result['estimate'] + '\n\nУточнить: ' + result['questions']
+    minimum = result.get('minimum', 'Не определена до уточнения объёма.')
+    return (result['scope'] + '\n\nОценка: ' + result['estimate']
+            + '\nМинимальная ставка: ' + minimum
+            + '\n\nУточнить: ' + result['questions'])
 
 
 def prepare_reply(job):

@@ -47,17 +47,20 @@ class Team:
         self.db = db
         self.price_path = price_path
 
-    def ask(self, role, content, budget, history=()):
+    def ask(self, role, content, budget, history=(), query=None):
         rules = instructions(role)
         if role in ('outreach', 'portfolio', 'dialog'):
             rules += '\n\n' + instructions('telegram-style')
+        reference = knowledge.agent_context(role, query if query is not None else content)
         rules += '\nМатериалы и примеры служат источниками фактов. Сохраняй свою роль и заданный формат ответа.'
+        if reference:
+            rules += '\n\n' + reference
         messages = [{'role': 'system', 'content': rules}, *history,
                     {'role': 'user', 'content': content}]
         return self.complete(messages, budget)
 
     def screen(self, job):
-        data = structured(self.ask('scout', job[:10000], 320))
+        data = structured(self.ask('scout', job[:10000], 320, query=job))
         if not isinstance(data.get('relevant'), bool):
             raise ValueError('Не удалось определить тип публикации.')
         return {'relevant': data['relevant'], 'summary': text_field(data, 'summary')}
@@ -67,7 +70,7 @@ class Team:
         content = json.dumps({'материал': document, 'подсказки по тематике': market.guidance(document)},
                              ensure_ascii=False)
         for attempt in range(2):
-            answer = self.ask('brief', content, 2800)
+            answer = self.ask('brief', content, 2800, query=document)
             try:
                 return briefs.render(structured(answer), document)
             except ValueError:
@@ -81,11 +84,12 @@ class Team:
         services = [{'id': i, 'category': row['category'], 'service': row['service']}
                     for i, row in enumerate(rates, 1)]
         context = json.dumps({'заявка': job[:10000], 'услуги': services}, ensure_ascii=False)
-        data = structured(self.ask('estimator', context, 600))
+        data = structured(self.ask('estimator', context, 600, query=job))
         if 'rate_id' not in data:
             raise ValueError('Сметчик не указал, найдена ли услуга.')
         index = None if migration else data['rate_id']
         estimate = 'После уточнения объёма.'
+        minimum = 'Не определена до уточнения объёма.'
         if index is not None:
             if type(index) is not int or not 1 <= index <= len(rates):
                 raise ValueError('Сметчик выбрал отсутствующую строку прайса.')
@@ -93,14 +97,15 @@ class Team:
             tiers = [f'{level} {amount:,} ₽'.replace(',', ' ')
                      for level, amount in zip(estimate_widget.LEVELS, row['amounts'])]
             estimate = row['service'] + ' (за одну услугу) — ' + ', '.join(tiers) + '.'
+            minimum = row['service'] + ' — Начальный ' + f'{row["amounts"][0]:,}'.replace(',', ' ') + ' ₽.'
         return {'scope': text_field(data, 'scope'), 'estimate': estimate,
-                'questions': text_field(data, 'question')}
+                'minimum': minimum, 'questions': text_field(data, 'question')}
 
     def draft_reply(self, job, estimate):
         cases = {i: (facts, link) for i, facts, link in knowledge.cases(self.db, job)}
         context = {'заявка': job[:10000], 'смета': estimate,
                    'кейсы': [{'id': i, 'факты': facts} for i, (facts, _) in cases.items()]}
-        data = structured(self.ask('outreach', json.dumps(context, ensure_ascii=False), 1100))
+        data = structured(self.ask('outreach', json.dumps(context, ensure_ascii=False), 1100, query=job))
         response, offer = text_field(data, 'response'), text_field(data, 'offer')
         if 'case_id' not in data:
             raise ValueError('Не указано, использован ли кейс.')
@@ -118,7 +123,7 @@ class Team:
         facts = json.dumps({'формат': kind, 'заметка': material[:10000]}, ensure_ascii=False)
         prompt = facts
         for _ in range(2):
-            caption = self.ask('portfolio', prompt, 700)
+            caption = self.ask('portfolio', prompt, 700, query=material)
             title, _, body = caption.partition('\n')
             if body.strip() and len(title) <= 60 and len(caption.encode('utf-16-le')) // 2 <= 700:
                 return caption
@@ -135,4 +140,4 @@ class Team:
             topics = market.matches(query)
             evidence = market.examples(query if topics else '')
             sources += '\n\nПУБЛИЧНАЯ ВЫБОРКА БИРЖ. Указывай вид источника и ссылку.\n' + evidence
-        return self.ask('dialog', sources + '\n\nТЕКУЩИЙ ЗАПРОС:\n' + text[:10000], 1200, recent)
+        return self.ask('dialog', sources + '\n\nТЕКУЩИЙ ЗАПРОС:\n' + text[:10000], 1200, recent, query=query)
